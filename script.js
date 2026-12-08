@@ -15,7 +15,12 @@
 
     // Optional: set a local MP3/OGG path (e.g. 'assets/music.mp3') to play your own song.
     // Leave empty ('') to play the built-in soft romantic music box (0 KB extra download).
-    musicSrc: ''
+    musicSrc: '',
+
+    // PLACEHOLDER: Paste your deployed Google Apps Script Web App URL (from google-apps-script.gs)
+    // to save RSVPs directly to Google Sheets and load live Attending / Not Attending counts.
+    // While empty (''), responses save locally in browser storage for preview testing.
+    googleSheetWebAppUrl: ''
   };
 
   /* ------------------------------------------------------------------------
@@ -96,6 +101,10 @@
   const envelopeTrigger = document.getElementById('envelopeTrigger');
   const topNav = document.getElementById('topNav');
   const musicToggle = document.getElementById('musicToggle');
+  const menuToggle = document.getElementById('menuToggle');
+  const mobileMenuDrawer = document.getElementById('mobileMenuDrawer');
+  const floatingRsvp = document.getElementById('floatingRsvp');
+  const pageVines = document.getElementById('pageVines');
   let isOpened = false;
 
   function openInvitation() {
@@ -110,9 +119,46 @@
       envelopeOverlay.classList.add('is-hidden');
       envelopeOverlay.setAttribute('aria-hidden', 'true');
       if (topNav) topNav.classList.add('is-visible');
+      if (floatingRsvp) floatingRsvp.classList.add('is-visible');
+      if (pageVines) pageVines.classList.add('is-visible');
     }, revealDelay);
 
     startBackgroundMusic();
+  }
+
+  /* ------------------------------------------------------------------------
+     1b. Mobile Menu Drawer Toggle
+     ------------------------------------------------------------------------ */
+  function setMenuOpen(open) {
+    if (!menuToggle || !mobileMenuDrawer) return;
+    mobileMenuDrawer.hidden = !open;
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  }
+
+  if (menuToggle && mobileMenuDrawer) {
+    menuToggle.addEventListener('click', () => {
+      const currentlyOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+      setMenuOpen(!currentlyOpen);
+    });
+
+    mobileMenuDrawer.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMenuOpen(false));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (menuToggle.getAttribute('aria-expanded') !== 'true') return;
+      if (topNav && !topNav.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+        setMenuOpen(false);
+        menuToggle.focus();
+      }
+    });
   }
 
   if (envelopeTrigger && envelopeOverlay) {
@@ -468,4 +514,185 @@
     if (e.key === 'ArrowLeft') showSlide(activeIndex - 1);
     if (e.key === 'ArrowRight') showSlide(activeIndex + 1);
   });
+
+  /* ------------------------------------------------------------------------
+     7. Section 9 & Floating Button: RSVP Modal + Google Sheets Sync
+     ------------------------------------------------------------------------ */
+  const rsvpModal = document.getElementById('rsvpModal');
+  const rsvpClose = document.getElementById('rsvpClose');
+  const rsvpForm = document.getElementById('rsvpForm');
+  const rsvpName = document.getElementById('rsvpName');
+  const rsvpError = document.getElementById('rsvpError');
+  const rsvpSubmit = document.getElementById('rsvpSubmit');
+  const rsvpFormView = document.getElementById('rsvpFormView');
+  const rsvpSuccessView = document.getElementById('rsvpSuccessView');
+  const rsvpSuccessMsg = document.getElementById('rsvpSuccessMsg');
+  const rsvpDoneBtn = document.getElementById('rsvpDoneBtn');
+
+  const rsvpAttendingEl = document.getElementById('rsvpAttendingCount');
+  const rsvpNotAttendingEl = document.getElementById('rsvpNotAttendingCount');
+  const modalAttendingEl = document.getElementById('modalAttendingCount');
+  const modalNotAttendingEl = document.getElementById('modalNotAttendingCount');
+  const LOCAL_STORAGE_KEY = 'wedding_rsvp_entries_v1';
+  let lastRsvpFocusEl = null;
+
+  function updateCountDisplays(attending, notAttending) {
+    if (rsvpAttendingEl) rsvpAttendingEl.textContent = String(attending);
+    if (rsvpNotAttendingEl) rsvpNotAttendingEl.textContent = String(notAttending);
+    if (modalAttendingEl) modalAttendingEl.textContent = String(attending);
+    if (modalNotAttendingEl) modalNotAttendingEl.textContent = String(notAttending);
+  }
+
+  function getLocalRsvps() {
+    try {
+      const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function countLocalRsvps(entries) {
+    let attending = 0;
+    let notAttending = 0;
+    entries.forEach((item) => {
+      if (item.response === 'Attending') attending += 1;
+      else if (item.response === 'Not Attending') notAttending += 1;
+    });
+    return { attending, notAttending };
+  }
+
+  async function loadRsvpSummary() {
+    if (!CONFIG.googleSheetWebAppUrl) {
+      const counts = countLocalRsvps(getLocalRsvps());
+      updateCountDisplays(counts.attending, counts.notAttending);
+      return;
+    }
+
+    try {
+      const res = await fetch(CONFIG.googleSheetWebAppUrl);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok) {
+        updateCountDisplays(data.attendingCount || 0, data.notAttendingCount || 0);
+      }
+    } catch {
+      // Keep current counts if offline
+    }
+  }
+
+  function openRsvpModal() {
+    if (!rsvpModal) return;
+    lastRsvpFocusEl = document.activeElement;
+    if (rsvpFormView) rsvpFormView.hidden = false;
+    if (rsvpSuccessView) rsvpSuccessView.hidden = true;
+    if (rsvpError) rsvpError.hidden = true;
+    rsvpModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (rsvpName) rsvpName.focus();
+  }
+
+  function closeRsvpModal() {
+    if (!rsvpModal || rsvpModal.hidden) return;
+    rsvpModal.hidden = true;
+    document.body.style.overflow = '';
+    if (lastRsvpFocusEl && typeof lastRsvpFocusEl.focus === 'function') {
+      lastRsvpFocusEl.focus();
+    }
+  }
+
+  document.querySelectorAll('[data-open-rsvp]').forEach((trigger) => {
+    trigger.addEventListener('click', openRsvpModal);
+  });
+
+  if (rsvpClose) rsvpClose.addEventListener('click', closeRsvpModal);
+  if (rsvpDoneBtn) rsvpDoneBtn.addEventListener('click', closeRsvpModal);
+
+  if (rsvpModal) {
+    rsvpModal.addEventListener('click', (e) => {
+      if (e.target === rsvpModal) closeRsvpModal();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && rsvpModal && !rsvpModal.hidden) {
+      closeRsvpModal();
+    }
+  });
+
+  if (rsvpForm) {
+    rsvpForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!rsvpError || !rsvpSubmit) return;
+
+      const name = (rsvpName ? rsvpName.value : '').trim();
+      const selected = rsvpForm.querySelector('input[name="response"]:checked');
+      const response = selected ? selected.value : '';
+
+      if (!name) {
+        rsvpError.textContent = 'Please enter your full name.';
+        rsvpError.hidden = false;
+        if (rsvpName) rsvpName.focus();
+        return;
+      }
+
+      if (!response) {
+        rsvpError.textContent = 'Please select whether you can attend.';
+        rsvpError.hidden = false;
+        return;
+      }
+
+      rsvpError.hidden = true;
+      rsvpSubmit.disabled = true;
+      rsvpSubmit.textContent = 'Sending...';
+
+      try {
+        let attending = 0;
+        let notAttending = 0;
+
+        if (CONFIG.googleSheetWebAppUrl) {
+          // Send as text/plain to avoid CORS preflight with Google Apps Script
+          const res = await fetch(CONFIG.googleSheetWebAppUrl, {
+            method: 'POST',
+            body: JSON.stringify({ name, response })
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || 'Failed to save RSVP');
+          }
+          attending = data.attendingCount || 0;
+          notAttending = data.notAttendingCount || 0;
+        } else {
+          const entries = getLocalRsvps();
+          entries.push({ name, response, timestamp: new Date().toISOString() });
+          try {
+            window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(entries));
+          } catch {
+            // Ignore storage errors in private browsing
+          }
+          const counts = countLocalRsvps(entries);
+          attending = counts.attending;
+          notAttending = counts.notAttending;
+        }
+
+        updateCountDisplays(attending, notAttending);
+        if (rsvpSuccessMsg) {
+          rsvpSuccessMsg.textContent = response === 'Attending'
+            ? `Thank you, ${name}! We can't wait to celebrate with you.`
+            : `Thank you for letting us know, ${name}. You will be missed!`;
+        }
+        rsvpForm.reset();
+        if (rsvpFormView) rsvpFormView.hidden = true;
+        if (rsvpSuccessView) rsvpSuccessView.hidden = false;
+      } catch {
+        rsvpError.textContent = 'Could not submit right now. Please try again in a moment.';
+        rsvpError.hidden = false;
+      } finally {
+        rsvpSubmit.disabled = false;
+        rsvpSubmit.textContent = 'RSVP now';
+      }
+    });
+  }
+
+  loadRsvpSummary();
 })();

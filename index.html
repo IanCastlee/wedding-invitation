@@ -429,6 +429,14 @@
     </div>
   </header>
 
+  <!-- Decorative Left & Right Botanical Vines (shown after envelope opens) -->
+  <div id="pageVines" class="page-vines" aria-hidden="true">
+    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-tl">
+    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-tr">
+    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-bl">
+    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-br">
+  </div>
+
   <main id="mainContent">
     <!-- =====================================================================
          SECTION 1: HERO
@@ -961,14 +969,25 @@
           <p class="rsvp-text">Kindly confirm your attendance on or before the date so we may reserve your seat and meal preference.</p>
 
           <div class="rsvp-actions">
-            <!-- PLACEHOLDER: [GOOGLE FORM LINK] -->
-            <a href="https://docs.google.com/forms/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">
-              Confirm via Google Form
-            </a>
+            <button type="button" class="btn btn-primary btn-lg" data-open-rsvp>
+              RSVP Now
+            </button>
             <!-- PLACEHOLDER: [MESSENGER LINK] -->
             <a href="https://m.me/yourpageusername" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-lg">
               Message Us on Messenger
             </a>
+          </div>
+
+          <!-- Live Attendance Counts (synced with Google Sheets when configured) -->
+          <div class="rsvp-stats" aria-live="polite">
+            <div class="rsvp-stat-pill">
+              <strong id="rsvpAttendingCount">0</strong>
+              <span>Attending</span>
+            </div>
+            <div class="rsvp-stat-pill rsvp-stat-muted">
+              <strong id="rsvpNotAttendingCount">0</strong>
+              <span>Not Attending</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1041,26 +1060,82 @@
     <button type="button" id="lbNext" class="lb-btn lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <!-- Floating Elegant RSVP & Form Action Bar (appears after envelope opens) -->
-  <aside id="floatingRsvp" class="floating-rsvp" aria-label="Quick RSVP actions">
-    <a href="#rsvp" class="floating-rsvp-btn floating-rsvp-primary">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+  <!-- RSVP Modal Form -->
+  <div id="rsvpModal" class="rsvp-modal" role="dialog" aria-modal="true" aria-labelledby="rsvpModalTitle" hidden>
+    <div class="rsvp-modal-card">
+      <button type="button" id="rsvpClose" class="rsvp-modal-close" aria-label="Close RSVP form">&times;</button>
+
+      <div id="rsvpFormView">
+        <h2 id="rsvpModalTitle" class="rsvp-modal-title">RSVP</h2>
+        <!-- PLACEHOLDER: Couple Names in RSVP modal subtitle -->
+        <p class="rsvp-modal-sub">Confirm your attendance for Camille &amp; Rafael&rsquo;s wedding</p>
+
+        <form id="rsvpForm" class="rsvp-form" novalidate>
+          <div class="rsvp-field">
+            <label for="rsvpName" class="rsvp-label">Your name</label>
+            <input
+              type="text"
+              id="rsvpName"
+              name="name"
+              class="rsvp-input"
+              placeholder="Enter your full name"
+              autocomplete="name"
+              maxlength="120"
+              required
+            >
+          </div>
+
+          <fieldset class="rsvp-fieldset">
+            <legend class="rsvp-label">Are you coming?</legend>
+            <label class="rsvp-option">
+              <input type="radio" name="response" value="Attending" required>
+              <span class="rsvp-option-radio" aria-hidden="true"></span>
+              <span class="rsvp-option-text">Absolutely, wouldn&rsquo;t miss it!</span>
+            </label>
+            <label class="rsvp-option">
+              <input type="radio" name="response" value="Not Attending" required>
+              <span class="rsvp-option-radio" aria-hidden="true"></span>
+              <span class="rsvp-option-text">Can&rsquo;t make it this time.</span>
+            </label>
+          </fieldset>
+
+          <p id="rsvpError" class="rsvp-error" role="alert" hidden></p>
+
+          <button type="submit" id="rsvpSubmit" class="rsvp-submit-btn">
+            RSVP now
+          </button>
+        </form>
+      </div>
+
+      <div id="rsvpSuccessView" class="rsvp-success" hidden>
+        <div class="rsvp-success-icon" aria-hidden="true">&#10003;</div>
+        <h3 class="rsvp-modal-title">Thank you!</h3>
+        <p id="rsvpSuccessMsg" class="rsvp-modal-sub">Your response has been saved.</p>
+        <div class="rsvp-stats rsvp-stats-modal">
+          <div class="rsvp-stat-pill">
+            <strong id="modalAttendingCount">0</strong>
+            <span>Attending</span>
+          </div>
+          <div class="rsvp-stat-pill rsvp-stat-muted">
+            <strong id="modalNotAttendingCount">0</strong>
+            <span>Not Attending</span>
+          </div>
+        </div>
+        <button type="button" id="rsvpDoneBtn" class="rsvp-submit-btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Single Floating Elegant RSVP Button (appears after envelope opens) -->
+  <div id="floatingRsvp" class="floating-rsvp" aria-label="Quick RSVP">
+    <button type="button" id="floatingRsvpBtn" class="floating-rsvp-single" data-open-rsvp>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <path d="M4 6h16v12H4z"/>
         <path d="m4 7 8 6 8-6"/>
       </svg>
       <span>RSVP</span>
-    </a>
-    <span class="floating-rsvp-divider" aria-hidden="true"></span>
-    <!-- PLACEHOLDER: [GOOGLE FORM LINK] -->
-    <a href="https://docs.google.com/forms/" target="_blank" rel="noopener noreferrer" class="floating-rsvp-btn floating-rsvp-form">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-        <path d="M14 2v6h6"/>
-        <path d="M8 13h8M8 17h5"/>
-      </svg>
-      <span>RSVP Form</span>
-    </a>
-  </aside>
+    </button>
+  </div>
 
   <script src="script.js" defer></script>
 </body>
