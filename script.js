@@ -99,6 +99,7 @@
      ------------------------------------------------------------------------ */
   const envelopeOverlay = document.getElementById('envelopeOverlay');
   const envelopeTrigger = document.getElementById('envelopeTrigger');
+  const heroSection = document.getElementById('hero');
   const topNav = document.getElementById('topNav');
   const musicToggle = document.getElementById('musicToggle');
   const menuToggle = document.getElementById('menuToggle');
@@ -107,20 +108,36 @@
   const pageVines = document.getElementById('pageVines');
   let isOpened = false;
 
+  if ('scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+  }
+  document.documentElement.classList.add('envelope-locked');
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+
+  function resetToHeroTop() {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+
   function openInvitation() {
     if (isOpened) return;
     isOpened = true;
 
-    document.body.classList.remove('envelope-locked');
+    resetToHeroTop();
     envelopeOverlay.classList.add('is-opening');
 
     const revealDelay = prefersReducedMotion ? 20 : 1050;
     window.setTimeout(() => {
+      document.documentElement.classList.remove('envelope-locked');
+      document.body.classList.remove('envelope-locked');
+      resetToHeroTop();
       envelopeOverlay.classList.add('is-hidden');
       envelopeOverlay.setAttribute('aria-hidden', 'true');
       if (topNav) topNav.classList.add('is-visible');
       if (floatingRsvp) floatingRsvp.classList.add('is-visible');
       if (pageVines) pageVines.classList.add('is-visible');
+      if (heroSection) heroSection.focus({ preventScroll: true });
     }, revealDelay);
 
     startBackgroundMusic();

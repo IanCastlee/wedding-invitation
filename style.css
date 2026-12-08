@@ -391,34 +391,21 @@
 
 .page-vine {
   position: absolute;
-  width: clamp(66px, 18vw, 140px);
-  height: auto;
-  max-height: 52%;
-  object-fit: contain;
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  width: clamp(78px, 21vw, 155px);
+  object-fit: fill;
   opacity: 0.78;
 }
 
-.page-vine-tl {
-  top: 0;
-  left: 0;
+.page-vine-left {
+  left: clamp(-14px, -2.5vw, -8px);
   transform: scaleX(-1);
 }
 
-.page-vine-tr {
-  top: 0;
-  right: 0;
-}
-
-.page-vine-bl {
-  bottom: 0;
-  left: 0;
-  transform: scale(-1, -1);
-}
-
-.page-vine-br {
-  bottom: 0;
-  right: 0;
-  transform: scaleY(-1);
+.page-vine-right {
+  right: clamp(-14px, -2.5vw, -8px);
 }
 
 @media (min-width: 768px) {
@@ -438,6 +425,10 @@
   overflow: hidden;
 }
 
+.hero:focus {
+  outline: none;
+}
+
 .hero-bg-frame {
   position: absolute;
   inset: 0;
@@ -455,7 +446,7 @@
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
-  padding: clamp(2.85rem, 7vw, 4.5rem) clamp(2.25rem, 9vw, 5.5rem) clamp(3.5rem, 7vw, 5.25rem);
+  padding: clamp(2.85rem, 7vw, 4.5rem) clamp(1.75rem, 7.5vw, 5rem) clamp(3.5rem, 7vw, 5.25rem);
 }
 
 .eyebrow {
@@ -496,7 +487,8 @@
 
 /* Couple Photo Framed in Floral Gold Oval */
 .hero-portrait-wrap {
-  width: min(92vw, 460px);
+  width: min(100%, 430px);
+  max-width: 100%;
   margin: 0 auto 2rem;
   background: transparent;
 }

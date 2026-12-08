@@ -64,6 +64,7 @@
       overflow-x: hidden;
     }
 
+    html.envelope-locked,
     body.envelope-locked {
       overflow: hidden;
       height: 100dvh;
@@ -431,10 +432,8 @@
 
   <!-- Decorative Left & Right Botanical Vines (shown after envelope opens) -->
   <div id="pageVines" class="page-vines" aria-hidden="true">
-    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-tl">
-    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-tr">
-    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-bl">
-    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-br">
+    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-left">
+    <img src="assets/cliparts/side-vine.webp" alt="" width="252" height="1008" class="page-vine page-vine-right">
   </div>
 
   <main id="mainContent">
@@ -443,7 +442,7 @@
          PLACEHOLDER: Replace [BRIDE NAME], [GROOM NAME], [COUPLE PHOTO],
          [WEDDING DATE], [CHURCH / VENUE NAME], and target date in script.js
          ===================================================================== -->
-    <section id="hero" class="hero">
+    <section id="hero" class="hero" tabindex="-1">
       <img
         src="assets/images/hero-bg.webp"
         alt=""
